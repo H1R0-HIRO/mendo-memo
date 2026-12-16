@@ -1,0 +1,236 @@
+/* めんどくさいメモの見た目（iPhone向け・ダークモード対応） */
+
+:root {
+  --accent: #F5A623;
+  --bg: #f6f6f4;
+  --card: #ffffff;
+  --text: #222222;
+  --sub: #777777;
+  --line: #e2e2de;
+  --done: #2e9e5b;
+  --skip: #888888;
+  --danger: #d64545;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161616;
+    --card: #232323;
+    --text: #eeeeee;
+    --sub: #9a9a9a;
+    --line: #3a3a3a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+  /* iPhoneの切り欠き・下のバーに重ならないように */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-text-size-adjust: 100%;
+}
+
+header {
+  padding: 12px 16px 4px;
+}
+
+h1 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 8px 16px 40px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 10px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 追加 */
+#add-form {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+#memo-input {
+  flex: 1;
+  /* 16px 未満だとiPhoneがタップ時に勝手に拡大するので 16px 以上 */
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  resize: vertical;
+  font-family: inherit;
+}
+
+#memo-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+#add-button {
+  background: var(--accent);
+  color: #fff;
+  font-weight: bold;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+#message {
+  min-height: 1.4em;
+  margin: 6px 2px;
+  font-size: 0.85rem;
+  color: var(--sub);
+}
+
+/* 切り替えと検索 */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.tabs {
+  display: flex;
+  background: var(--line);
+  border-radius: 10px;
+  padding: 2px;
+}
+
+.tab {
+  background: transparent;
+  color: var(--text);
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+
+.tab.active {
+  background: var(--card);
+  font-weight: bold;
+}
+
+#search-input {
+  flex: 1;
+  min-width: 140px;
+  font-size: 16px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+}
+
+/* 一覧 */
+#memo-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.memo {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.memo-meta {
+  font-size: 0.75rem;
+  color: var(--sub);
+  margin-bottom: 4px;
+}
+
+.memo-content {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.memo.is-done .memo-content,
+.memo.is-skip .memo-content {
+  color: var(--sub);
+}
+
+.memo-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.memo-actions button {
+  font-size: 0.8rem;
+  padding: 6px 10px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.memo-actions .delete {
+  margin-left: auto;
+  color: var(--danger);
+}
+
+#empty {
+  color: var(--sub);
+  text-align: center;
+  padding: 20px 0;
+}
+
+/* 書き出し */
+.export {
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.export h2 {
+  font-size: 0.95rem;
+  margin: 0 0 8px;
+}
+
+.export-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+#export-text {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 14px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+}
+
+#export-text[hidden] {
+  display: none;
+}
+
+.export-buttons button {
+  flex: 1;
+  padding: 10px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
+}

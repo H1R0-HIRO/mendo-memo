@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>めんどくさいメモ</title>
+
+  <!-- ホーム画面に置いたとき用（iPhone） -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="めんどメモ">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#F5A623">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>📒 めんどくさいメモ</h1>
+  </header>
+
+  <main>
+    <!-- 追加 -->
+    <form id="add-form">
+      <textarea id="memo-input" rows="2" maxlength="1000" enterkeyhint="send"
+                placeholder="めんどくさいと思ったこと" autofocus></textarea>
+      <button type="submit" id="add-button">メモする</button>
+    </form>
+    <p id="message" role="status"></p>
+
+    <!-- 表示の切り替えと検索 -->
+    <div class="controls">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-show="pending" role="tab">未対応 <span id="count-pending">0</span></button>
+        <button type="button" class="tab" data-show="all" role="tab">全部 <span id="count-all">0</span></button>
+      </div>
+      <input type="search" id="search-input" placeholder="🔍 言葉で探す" enterkeyhint="search">
+    </div>
+
+    <!-- 一覧 -->
+    <ul id="memo-list"></ul>
+    <p id="empty" hidden></p>
+
+    <!-- 書き出し -->
+    <section class="export">
+      <h2>📤 未対応を書き出す</h2>
+      <div class="export-buttons">
+        <button type="button" id="share-button">共有する</button>
+        <button type="button" id="copy-button">コピーする</button>
+      </div>
+      <textarea id="export-text" rows="6" readonly hidden></textarea>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
