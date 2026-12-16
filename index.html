@@ -53,6 +53,18 @@
       </div>
       <textarea id="export-text" rows="6" readonly hidden></textarea>
     </section>
+
+    <!-- バックアップと復元 -->
+    <section class="export">
+      <h2>💾 バックアップと復元</h2>
+      <p id="backup-status"></p>
+      <div class="export-buttons">
+        <button type="button" id="backup-button">バックアップ</button>
+        <button type="button" id="restore-button">復元</button>
+      </div>
+      <input type="file" id="restore-input" accept=".json,application/json" hidden>
+      <p class="hint">バックアップは全部のメモ（片づけたメモも）を1つのファイルにします。iPhoneでは共有画面の「"ファイル"に保存」でiCloud Driveなどに置けます。復元では、今のメモは残したまま、ファイルにしか無いメモを足します。</p>
+    </section>
   </main>
 
   <script src="app.js"></script>

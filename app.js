@@ -1,4 +1,4 @@
-// めんどくさいメモ：追加・一覧（未対応／全部）・検索・自動化した・やらない・削除・書き出し
+// めんどくさいメモ：追加・一覧（未対応／全部）・検索・自動化した・やらない・削除・書き出し・バックアップと復元
 // メモはこのブラウザ（iPhoneならホーム画面のアプリ）の localStorage にだけ保存する。
 
 "use strict";
@@ -67,9 +67,15 @@ function deleteMemo(id) {
   saveData();
 }
 
+/** 書いた日時の新しい順（同じ日時なら番号の大きい順）。復元した古いメモも、書いた日時の位置に並ぶ */
+function newestFirst(a, b) {
+  if (a.created_at !== b.created_at) return a.created_at < b.created_at ? 1 : -1;
+  return b.id - a.id;
+}
+
 /** 未対応のメモを、ボットの書き出しと同じ形の文字にする（無ければ null） */
 function exportText() {
-  const rows = data.memos.filter((m) => m.status === PENDING).sort((a, b) => b.id - a.id);
+  const rows = data.memos.filter((m) => m.status === PENDING).sort(newestFirst);
   if (rows.length === 0) return null;
   const lines = rows.map((m) => `- ${m.created_at}｜${m.content.split(/\r?\n/).join(" ")}`);
   return `# めんどくさいメモ（未対応 ${rows.length} 件・${now()} 書き出し）\n\n${lines.join("\n")}\n`;
@@ -99,10 +105,11 @@ function render() {
   const rows = data.memos
     .filter((m) => show === "all" || m.status === PENDING)
     .filter((m) => !keyword || m.content.toLowerCase().includes(keyword))
-    .sort((a, b) => b.id - a.id); // 新しい順
+    .sort(newestFirst);
 
   const list = $("memo-list");
   list.replaceChildren(...rows.map(memoItem));
+  renderBackupStatus();
 
   const empty = $("empty");
   empty.hidden = rows.length > 0;
@@ -254,6 +261,139 @@ async function copyText(text) {
     showMessage("自動でコピーできませんでした。下の欄の文字を選んでコピーしてください。");
   }
 }
+
+// ---------- バックアップと復元 ----------
+
+const BACKUP_KEY = "mendo-memo.lastBackup"; // 最後にバックアップした時刻（ミリ秒）
+const BACKUP_WARN_DAYS = 7; // これ以上あいたら目立たせる
+const STATUSES = [PENDING, DONE, SKIPPED];
+
+/** 「最後のバックアップ：〜」の表示を更新する */
+function renderBackupStatus() {
+  const el = $("backup-status");
+  const last = Number(localStorage.getItem(BACKUP_KEY)) || 0;
+  let days = null;
+  if (last) {
+    days = Math.floor((Date.now() - last) / 86400000);
+    el.textContent = `最後のバックアップ：${days === 0 ? "今日" : `${days}日前`}`;
+  } else {
+    el.textContent = "最後のバックアップ：まだ一度もしていません";
+  }
+  // メモがあるのに、一度もしていないか7日以上あいていたら赤くする
+  const needed = data.memos.length > 0 && (days === null || days >= BACKUP_WARN_DAYS);
+  el.classList.toggle("warn", needed);
+}
+
+/** 全部のメモをファイルにして、共有（iPhone）かダウンロード（PC）で外に出す */
+async function backup() {
+  if (data.memos.length === 0) return showMessage("メモがまだ無いので、バックアップするものがありません。");
+
+  const stamp = now(); // 2026-12-17 10:30
+  const json = JSON.stringify({ app: "mendo-memo", version: 1, exported_at: stamp, ...data }, null, 2);
+  const name = `mendo-memo-backup-${stamp.slice(0, 10)}-${stamp.slice(11).replace(":", "")}.json`;
+  const file = new File([json], name, { type: "application/json" });
+
+  // 指で操作する画面（iPhoneなど）で、ファイルの共有ができるなら共有画面を出す
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: name });
+    } catch (e) {
+      if (e.name === "AbortError") return; // 共有画面を閉じただけ
+      return showMessage("共有できませんでした。もう一度試してください。");
+    }
+  } else {
+    // PCなどはダウンロードにする
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  localStorage.setItem(BACKUP_KEY, String(Date.now()));
+  renderBackupStatus();
+  showMessage(`💾 メモ ${data.memos.length} 件をバックアップしました（${name}）`);
+}
+
+/** ファイルの中身を確かめて、使えるメモだけの配列にする（ダメなら null） */
+function readBackup(text) {
+  let obj;
+  try {
+    obj = JSON.parse(text);
+  } catch (e) {
+    return null;
+  }
+  if (!obj || obj.app !== "mendo-memo" || !Array.isArray(obj.memos)) return null;
+  return obj.memos.filter(
+    (m) =>
+      m &&
+      Number.isInteger(m.id) &&
+      typeof m.content === "string" && m.content.trim() !== "" &&
+      typeof m.created_at === "string" &&
+      STATUSES.includes(m.status) &&
+      (m.done_at === null || m.done_at === undefined || typeof m.done_at === "string")
+  );
+}
+
+/** 同じメモかどうかの目印（日時と内容が同じなら同じメモとみなす） */
+const memoKey = (m) => `${m.created_at}\n${m.content}`;
+
+/** ファイルを読んで、今のメモに無いものだけ足す */
+async function restore(file) {
+  const text = await file.text();
+  const incoming = readBackup(text);
+  if (incoming === null) {
+    return showMessage("このファイルは、めんどくさいメモのバックアップではないようです。何も変えていません。");
+  }
+
+  const have = new Set(data.memos.map(memoKey));
+  const seen = new Set();
+  const toAdd = [];
+  for (const m of [...incoming].sort((a, b) => a.id - b.id)) {
+    const key = memoKey(m);
+    if (have.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    toAdd.push(m);
+  }
+
+  if (toAdd.length === 0) {
+    return showMessage(`ファイルのメモ ${incoming.length} 件は、全部もうアプリに入っています。`);
+  }
+  const same = incoming.length - toAdd.length;
+  const ok = confirm(
+    `ファイルのメモ ${incoming.length} 件のうち、アプリに無い ${toAdd.length} 件を追加します。` +
+      (same ? `\n（同じメモ ${same} 件はそのままにします）` : "") +
+      `\n今のメモは消えません。よろしいですか？`
+  );
+  if (!ok) return;
+
+  if (data.memos.length === 0) {
+    // アプリが空なら、番号もファイルのまま戻す
+    data.memos = toAdd.map((m) => ({ ...m, done_at: m.done_at ?? null }));
+    data.nextId = Math.max(data.nextId, ...data.memos.map((m) => m.id + 1));
+  } else {
+    // すでにメモがあるときは、番号がぶつからないように新しい番号をつける
+    for (const m of toAdd) {
+      data.memos.push({ ...m, id: data.nextId, done_at: m.done_at ?? null });
+      data.nextId += 1;
+    }
+  }
+  saveData();
+  render();
+  showMessage(`📂 メモ ${toAdd.length} 件を復元しました。`);
+}
+
+$("backup-button").addEventListener("click", backup);
+$("restore-button").addEventListener("click", () => $("restore-input").click());
+$("restore-input").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = ""; // 同じファイルをもう一度選べるように
+  if (file) await restore(file);
+});
 
 // ほかのタブ（PCで2つ開いたときなど）で変わったら読み直す
 window.addEventListener("storage", (e) => {

@@ -212,6 +212,25 @@ button {
   gap: 8px;
 }
 
+#backup-status {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: var(--sub);
+}
+
+/* しばらくバックアップしていないとき */
+#backup-status.warn {
+  color: var(--danger);
+  font-weight: bold;
+}
+
+.hint {
+  font-size: 0.75rem;
+  color: var(--sub);
+  line-height: 1.5;
+  margin: 8px 0 0;
+}
+
 #export-text {
   width: 100%;
   margin-top: 8px;

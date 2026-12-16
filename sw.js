@@ -2,7 +2,7 @@
 // やり方：電波があるときは毎回ネットから最新を取り、取れたら控えを更新する。
 //         電波が無いときだけ控えを使う。だから、アプリを直して公開すれば次に開いたとき反映される。
 
-const CACHE = "mendo-memo-v1";
+const CACHE = "mendo-memo-v2";
 const FILES = [
   "./",
   "index.html",
